@@ -37,6 +37,9 @@ import com.example.mcmovilcare.viewmodels.UsuarioViewModel
 import kotlinx.coroutines.flow.collectLatest
 import com.example.mcmovilcare.ui.theme.MCmovilCareTheme
 import com.example.mcmovilcare.utils.crearCanalNotificaciones
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.navigation.compose.currentBackStackEntryAsState
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,6 +55,34 @@ class MainActivity : ComponentActivity() {
                     val solicitudViewModel: SolicitudViewModel = viewModel()
                     val perfilViewModel: PerfilViewModel = viewModel()
                     val navController = rememberNavController()
+
+                    val usuario by usuarioViewModel.usuarioActual.collectAsState()
+                    val cargandoSesion by usuarioViewModel.cargando.collectAsState()
+
+                    val entradaActual by navController.currentBackStackEntryAsState()
+                    val rutaActual = entradaActual?.destination?.route
+
+                    LaunchedEffect(usuario?.correo, cargandoSesion, rutaActual) {
+                        if (!cargandoSesion) {
+                            if (usuario == null) {
+                                equiposViewModel.limpiarSeleccion()
+
+                                if (rutaActual == Screen.DetalleEquipo.route ||
+                                    rutaActual == Screen.Orden.route) {
+                                    mainViewModel.navigateTo(
+                                        Screen.Welcome,
+                                        popUpTo = Screen.Home,
+                                        inclusive = true
+                                    )
+                                }
+                            } else if (rutaActual == Screen.DetalleEquipo.route ||
+                                rutaActual == Screen.Orden.route) {
+                                usuario?.correo?.let {
+                                    equiposViewModel.restaurarDatosSiHaceFalta(it)
+                                }
+                            }
+                        }
+                    }
 
                     LaunchedEffect(Unit) {
                         mainViewModel.navigationEvents.collectLatest { event ->

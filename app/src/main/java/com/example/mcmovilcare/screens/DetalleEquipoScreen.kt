@@ -11,6 +11,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Alignment
+import com.example.mcmovilcare.screens.components.MensajeError
 import com.example.mcmovilcare.navigation.Screen
 import com.example.mcmovilcare.utils.formatearFecha
 import com.example.mcmovilcare.viewmodels.EquiposViewModel
@@ -23,6 +25,8 @@ import com.example.mcmovilcare.screens.components.GuiasIfixit
 fun DetalleEquipoScreen(mainViewModel: MainViewModel, equiposViewModel: EquiposViewModel) {
     val equipo by equiposViewModel.equipoSeleccionado.collectAsState()
     val ordenes by equiposViewModel.ordenes.collectAsState()
+    val cargando by equiposViewModel.cargando.collectAsState()
+    val error by equiposViewModel.error.collectAsState()
 
     Scaffold(
         topBar = {
@@ -32,6 +36,24 @@ fun DetalleEquipoScreen(mainViewModel: MainViewModel, equiposViewModel: EquiposV
             )
         }
     ) { padding ->
+        if (cargando || equipo == null) {
+            Box(
+                modifier = Modifier
+                    .padding(padding)
+                    .fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                if (cargando) {
+                    CircularProgressIndicator()
+                } else {
+                    MensajeError(
+                        error ?: "No se encontró el equipo seleccionado"
+                    )
+                }
+            }
+
+            return@Scaffold
+        }
         equipo?.let { eq ->
             val vigente = eq.garantiaVigente()
             val colorGarantia by animateColorAsState(

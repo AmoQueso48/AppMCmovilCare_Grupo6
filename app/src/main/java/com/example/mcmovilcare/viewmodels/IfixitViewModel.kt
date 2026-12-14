@@ -10,8 +10,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 
-class IfixitViewModel : ViewModel() {
-    private val repo = IfixitRepository()
+class IfixitViewModel(
+    private val repo: IfixitRepository = IfixitRepository()
+) : ViewModel() {
+
     private val _estado = MutableStateFlow(IfixitUiState())
     val estado: StateFlow<IfixitUiState> = _estado
 

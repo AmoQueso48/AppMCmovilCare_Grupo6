@@ -1,6 +1,6 @@
 # MCmovil Care — Seguimiento móvil del ciclo de vida de equipos
 
-**Desarrollo de Aplicaciones Móviles (DSY1105) · Evaluación Parcial 4 · Duoc UC, sede Alameda**
+**Desarrollo de Aplicaciones Móviles (DSY1105) · Proyecto académico · Versión corregida previa a la evaluación transversal · Duoc UC, sede Alameda**
 
 MCmovil Care es una aplicación Android que desarrollamos durante el semestre a partir del caso de MCmovil SpA, una empresa dedicada al soporte, la reparación y el mantenimiento de equipos tecnológicos. Nuestro objetivo es que el cliente pueda consultar el estado de sus equipos, revisar sus atenciones y gestionar nuevas solicitudes desde un mismo lugar, sin tener que recurrir a distintos canales de comunicación.
 
@@ -58,6 +58,12 @@ app/src/main/java/com/example/mcmovilcare/
 Las pantallas reciben las acciones del usuario y las envían a los ViewModels. Estos validan la información y utilizan los Repository para consultar o modificar los datos. Los cambios de estado se exponen mediante StateFlow, lo que permite que Jetpack Compose actualice la interfaz según el resultado de cada operación.
 
 Para la comunicación con nuestro servidor utilizamos `RetrofitInstance.kt`, donde se configura la URL base, y `ApiService.kt`, donde se declaran los endpoints. La API externa cuenta con su propia instancia, `RetrofitIfixit.kt`, y su propio servicio, `IfixitService.kt`.
+
+### Recuperación del equipo y la orden seleccionada
+
+Después de la retroalimentación del profesor incorporamos `SavedStateHandle` en `EquiposViewModel` para conservar los identificadores del equipo y de la orden seleccionada. Cuando Android finaliza el proceso en segundo plano y se vuelve a la aplicación desde recientes, se recupera la sesión desde DataStore y `MainActivity` solicita al ViewModel que vuelva a cargar los datos necesarios desde nuestra API REST. Así podemos recuperar la selección sin guardar el objeto completo del equipo.
+
+Las pantallas de detalle y de orden muestran el estado de carga mientras se recupera la información, o un mensaje si no está disponible. Al cerrar sesión limpiamos la selección para evitar conservar datos de otra cuenta.
 
 ## Backend y persistencia de datos
 
@@ -138,11 +144,22 @@ Con la depuración USB habilitada, utilizamos ADB para permitir que el celular a
 $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 & $adb devices
 & $adb reverse tcp:3000 tcp:3000
+& $adb reverse --list
 ```
 
 Si el SDK está instalado en otra ubicación, se utiliza la ruta correspondiente a `platform-tools`. La conexión inversa puede necesitar restablecerse al desconectar el dispositivo.
 
-También es posible configurar el proyecto para un emulador utilizando `USAR_EMULADOR = true`, o utilizar la IP local del servidor como `HOST_PC` cuando el celular y el computador están en la misma red y el puerto 3000 está accesible.
+Mantenemos `localhost` como configuración predeterminada porque realizamos las pruebas en distintos computadores y redes, tanto en nuestros hogares como en la institución. Con ADB Reverse no necesitamos cambiar la IP del servidor ni recompilar la aplicación cada vez que usamos otro computador. Esta modalidad requiere que el backend esté activo y que se configure la conexión inversa en el dispositivo.
+
+| Modalidad | USAR_EMULADOR | HOST_PC | ADB Reverse |
+| --- | --- | --- | --- |
+| Celular físico por USB (predeterminada) | `false` | `localhost` | Necesario |
+| Emulador Android | `true` | No se utiliza | No necesario |
+| Celular físico por WiFi | `false` | IPv4 del computador | No necesario |
+
+Para utilizar WiFi, ambos dispositivos deben estar en una red que permita la comunicación entre ellos y el puerto 3000 debe estar accesible. Si cambiamos las constantes de Kotlin, debemos volver a compilar la aplicación.
+
+Si la aplicación indica que no se pudo conectar con la API, primero comprobamos `http://localhost:3000/api/salud` en el computador, verificamos el dispositivo con `adb devices`, volvemos a ejecutar ADB Reverse y abrimos la misma dirección en el navegador del celular. El servidor debe permanecer activo durante las pruebas.
 
 ### 3. Ejecutar desde Android Studio
 
@@ -159,9 +176,21 @@ En esta etapa también agregamos casos de prueba para la edición de solicitudes
 .\gradlew.bat connectedDebugAndroidTest
 ```
 
-La segunda tarea requiere un dispositivo conectado o un emulador activo. La meta de cobertura indicada por el docente para esta evaluación es del 60% de la lógica del proyecto.
+La segunda tarea requiere un dispositivo conectado o un emulador activo. Tras la retroalimentación del docente, nuestra meta es acercarnos al 80% de cobertura de las clases lógicas.
 
-Durante el desarrollo obtuvimos resultados satisfactorios en las pruebas automatizadas ejecutadas por el equipo antes de los últimos complementos. Después de integrar las nuevas funcionalidades realizamos 15 comprobaciones funcionales en un celular físico y todas resultaron satisfactorias. Además, instalamos el APK release firmado y verificamos su funcionamiento sin depender del botón Run de Android Studio.
+Ampliamos las pruebas de `IfixitViewModelTest.kt` y `PreferenciasDataStoreTest.kt`, incorporamos las pruebas de `JsonMappersTest.kt` y `ClaveSeguraTest.kt`, y actualizamos `EquiposViewModelTest.kt` para comprobar la recuperación del equipo mediante `SavedStateHandle`.
+
+| Archivo de pruebas | Casos evaluados |
+| --- | --- |
+| IfixitViewModelTest.kt | Consultas vacías, respuestas correctas y sin resultados, errores HTTP, falta de conexión, recuperación tras un error y consultas simultáneas. |
+| JsonMappersTest.kt | Conversión de equipos, órdenes y solicitudes, y manejo de entradas inválidas. |
+| ClaveSeguraTest.kt | Generación de hash y validación de contraseñas. |
+| PreferenciasDataStoreTest.kt | Persistencia de datos, sesión y actualización de órdenes. |
+| EquiposViewModelTest.kt | Recuperación del equipo seleccionado al recrear el ViewModel. |
+
+La ejecución anterior a las últimas ampliaciones registró 55 pruebas unitarias aprobadas, sin fallos. Con las nuevas pruebas esperamos contar con 62 casos en total. Queda pendiente ejecutar nuevamente la batería completa y medir la cobertura de la versión corregida; el número de pruebas aprobadas no representa el porcentaje de cobertura.
+
+Durante el parcial 3 realizamos 15 comprobaciones funcionales en un celular físico y todas resultaron satisfactorias. También instalamos el APK release firmado y verificamos su funcionamiento sin depender del botón Run de Android Studio. En la versión corregida volvimos a comprobar la conexión con el backend y la recuperación del equipo y la orden seleccionada tras finalizar el proceso de Android.
 
 | Comprobación funcional | Resultado |
 | --- | --- |
@@ -172,12 +201,30 @@ Durante el desarrollo obtuvimos resultados satisfactorios en las pruebas automat
 | Consulta de iFixit y apertura de guías | Correcto |
 | Manejo de falta de conexión a la API externa | Correcto |
 | Instalación y funcionamiento del APK firmado en el celular | Correcto |
+| Recuperación del equipo después de finalizar el proceso | Correcto |
+| Recuperación de la orden después de finalizar el proceso | Correcto |
 
-<!-- Evidencia adicional: informe de tests y cobertura de la versión definitiva. -->
+### Comprobar la recuperación del proceso en un dispositivo físico
+
+Con la API activa y ADB Reverse configurado, iniciamos sesión y entramos al detalle de un equipo. Desde PowerShell, con el dispositivo conectado, comprobamos el PID de la aplicación:
+
+```powershell
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+& $adb shell pidof com.example.mcmovilcare
+```
+
+Dejamos la aplicación en segundo plano presionando Inicio, sin quitarla de recientes, y ejecutamos:
+
+```powershell
+& $adb shell am kill com.example.mcmovilcare
+& $adb shell pidof com.example.mcmovilcare
+```
+
+Si no aparece un PID, el proceso terminó. Regresamos a la aplicación desde recientes y verificamos que se muestre el mismo equipo. Volvemos a consultar el PID para confirmar que se creó un proceso nuevo y repetimos el procedimiento dentro de una orden de trabajo. Esta prueba se puede demostrar en vivo.
 
 ## Generación y firma del APK
 
-Para finalizar esta entrega generamos una llave de firma académica llamada `MCmovilCare.jks` y configuramos la variante release en `app/build.gradle.kts`. Asociamos `signingConfigs` con `buildTypes.release` y dejamos los datos privados de la firma en un archivo local `keystore.properties`.
+Durante el parcial 3 generamos una llave de firma académica llamada `MCmovilCare.jks` y configuramos la variante release en `app/build.gradle.kts`. Asociamos `signingConfigs` con `buildTypes.release` y dejamos los datos privados de la firma en un archivo local `keystore.properties`.
 
 Este archivo contiene las propiedades `storeFile`, `storePassword`, `keyAlias` y `keyPassword`. No forma parte del repositorio público. También excluimos los archivos `.jks` y `.keystore` mediante `.gitignore` para proteger la llave y las credenciales.
 
@@ -188,9 +235,9 @@ Una vez configurada la firma, verificamos el certificado y generamos el APK con 
 .\gradlew.bat assembleRelease
 ```
 
-La compilación terminó con `BUILD SUCCESSFUL`, y el informe de firma reconoció la variante release, el almacén de claves y las huellas del certificado. El ejecutable definitivo se genera en `app/build/outputs/apk/release/app-release.apk`.
+La compilación terminó con `BUILD SUCCESSFUL`, y el informe de firma reconoció la variante release, el almacén de claves y las huellas del certificado. El ejecutable firmado se genera en `app/build/outputs/apk/release/app-release.apk`.
 
-Después instalamos el APK firmado directamente en un celular Android y comprobamos que la aplicación funcionara correctamente. Aunque el APK puede instalarse sin Android Studio, nuestra versión académica necesita el backend Node.js activo y la conexión USB mediante ADB descrita anteriormente, además de Internet para consultar iFixit.
+Después instalamos el APK firmado directamente en un celular Android y comprobamos que la aplicación funcionara correctamente. Aunque el APK puede instalarse sin Android Studio, nuestra versión académica necesita el backend Node.js activo y una modalidad de conexión configurada. Con la configuración predeterminada utilizamos ADB Reverse. También requiere Internet para consultar iFixit. La generación y comprobación del nuevo APK firmado se realizará una vez terminadas las modificaciones de la transversal.
 
 La llave académica se conserva por separado para futuras versiones del proyecto y para su entrega por el canal privado que indique el docente. No compartimos contraseñas de firma en el código ni en el README.
 
@@ -208,20 +255,16 @@ La llave académica se conserva por separado para futuras versiones del proyecto
 
 ![Resultado de assembleRelease](docs/evidencias/compilacion-release.png)
 
-<!-- Evidencia adicional: fotografía o captura de la aplicación release ejecutándose en el celular. -->
-
 ## Trabajo en equipo
 
 Durante el semestre utilizamos GitHub para mantener el historial de los cambios realizados por ambos integrantes y Trello para distribuir las tareas, organizar las funcionalidades pendientes y registrar los avances de cada entrega. Ambas herramientas se mantuvieron actualizadas durante el desarrollo de esta parcial.
 
-<!-- Evidencia adicional: enlace de acceso al tablero de Trello, captura de la planificación y enlace al repositorio del backend si está separado. -->
-
 ## Tecnologías utilizadas
 
-Kotlin 2.2.10, Jetpack Compose (Material 3), Navigation Compose, ViewModel, StateFlow, DataStore Preferences, corrutinas, Retrofit 2.11.0, Gson, Node.js, Express, JSON, Gradle 9.6 y Android Gradle Plugin 9.4.1. Para las pruebas utilizamos Kotest, JUnit, MockK y Compose UI Test, y para la organización del trabajo utilizamos GitHub y Trello.
+Kotlin 2.2.10, Jetpack Compose (Material 3), Navigation Compose, ViewModel, StateFlow, DataStore Preferences, SavedStateHandle, corrutinas, Retrofit 2.11.0, Gson, Node.js, Express, JSON, Gradle 9.6 y Android Gradle Plugin 9.4.1. Para las pruebas utilizamos Kotest, JUnit, MockK y Compose UI Test, y para la organización del trabajo utilizamos GitHub y Trello.
 
 ## Alcance de esta entrega
 
-Con esta parcial conseguimos integrar la aplicación móvil con nuestro backend, completar el flujo de solicitudes, incorporar una API externa relacionada con el caso y generar un APK firmado que pudimos instalar y utilizar en un dispositivo real.
+En el parcial 3 conseguimos integrar la aplicación móvil con nuestro backend, completar el flujo de solicitudes, incorporar una API externa relacionada con el caso y generar un APK firmado que pudimos instalar y utilizar en un dispositivo real. Posteriormente incorporamos las mejoras de testing, recuperación de la selección y documentación de la conexión local indicadas por el docente.
 
 El MVP está orientado principalmente a la experiencia del cliente. Aunque el backend contempla también los perfiles técnico y administrador, sus interfaces diferenciadas quedan fuera de las funcionalidades completas de esta versión. La integración con Gestioo productivo tampoco forma parte del alcance académico.

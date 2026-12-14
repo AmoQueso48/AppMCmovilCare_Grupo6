@@ -2,6 +2,7 @@ package com.example.mcmovilcare.viewmodels
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.example.mcmovilcare.data.remote.mensajeApi
 import com.example.mcmovilcare.model.AutorizacionErrores
@@ -15,14 +16,21 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class EquiposViewModel @JvmOverloads constructor(
     application: Application,
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
     private val repo: EquipoRepository = EquipoRepository()
 ) : AndroidViewModel(application) {
+
+    companion object {
+        private const val KEY_EQUIPO_ID = "equipo_seleccionado_id"
+        private const val KEY_ORDEN_ID = "orden_seleccionada_id"
+    }
 
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error
@@ -43,19 +51,49 @@ class EquiposViewModel @JvmOverloads constructor(
             _cargando.value = false
         }
     }
+    fun restaurarDatosSiHaceFalta(correo: String) {
+        val equipoId = savedStateHandle.get<Int>(KEY_EQUIPO_ID)
+        val ordenId = savedStateHandle.get<Int>(KEY_ORDEN_ID)
 
-    private val _equipoSeleccionado = MutableStateFlow<Equipo?>(null)
-    val equipoSeleccionado: StateFlow<Equipo?> = _equipoSeleccionado
+        if ((equipoId != null || ordenId != null) &&
+            _equipos.value.isEmpty()) {
+            cargarEquipos(correo)
+        }
+    }
+    fun limpiarSeleccion() {
+        savedStateHandle.set<Int?>(KEY_EQUIPO_ID, null)
+        savedStateHandle.set<Int?>(KEY_ORDEN_ID, null)
 
-    private val _ordenSeleccionadaId = MutableStateFlow<Int?>(null)
-    val ordenSeleccionadaId: StateFlow<Int?> = _ordenSeleccionadaId
+        _equipoEnMemoria.value = null
+        _equipos.value = emptyList()
+        _error.value = null
+        _cargando.value = false
+        _autorizacion.value = AutorizacionUiState()
+    }
+    private val _equipoEnMemoria = MutableStateFlow<Equipo?>(null)
+
+    val equipoSeleccionado: StateFlow<Equipo?> = combine(
+        _equipos,
+        savedStateHandle.getStateFlow<Int?>(KEY_EQUIPO_ID, null),
+        _equipoEnMemoria
+    ) { lista, idGuardado, enMemoria ->
+        if (idGuardado == null) {
+            null
+        } else {
+            lista.find { it.id == idGuardado } ?: enMemoria?.takeIf { it.id == idGuardado }
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val ordenSeleccionadaId: StateFlow<Int?> =
+        savedStateHandle.getStateFlow<Int?>(KEY_ORDEN_ID, null)
 
     fun seleccionarEquipo(equipo: Equipo) {
-        _equipoSeleccionado.value = equipo
+        _equipoEnMemoria.value = equipo
+        savedStateHandle[KEY_EQUIPO_ID] = equipo.id
     }
 
     fun seleccionarOrden(orden: OrdenDeTrabajo) {
-        _ordenSeleccionadaId.value = orden.id
+        savedStateHandle[KEY_ORDEN_ID] = orden.id
         _autorizacion.value = AutorizacionUiState()
     }
 
