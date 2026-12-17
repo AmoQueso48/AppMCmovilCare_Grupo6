@@ -25,6 +25,7 @@ class UsuarioRepositoryTest : StringSpec({
             every { usuario.nombre } returns "Matías"
             every { usuario.correo } returns "matias@correo.cl"
             every { usuario.telefono } returns "+56912345678"
+            every { usuario.rol } returns "cliente"
         }
 
         val repo = UsuarioRepository(prefs = mockPrefs, api = mockApi)
@@ -36,6 +37,7 @@ class UsuarioRepositoryTest : StringSpec({
             resultado.getOrNull()?.correo shouldBe "matias@correo.cl"
             resultado.getOrNull()?.nombre shouldBe "Matías"
             coVerify { mockPrefs.guardarToken("jwt-token-123") }
+            resultado.getOrNull()?.rol shouldBe "cliente"
         }
     }
 
@@ -47,6 +49,7 @@ class UsuarioRepositoryTest : StringSpec({
             every { obtenerUsuarioRegistrado() } returns flowOf(usuarioGuardado)
         }
         val mockApi = mockk<ApiService>()
+        coEvery { mockApi.obtenerPerfil() } returns com.example.mcmovilcare.data.remote.UsuarioDto("Matías", "matias@correo.cl", "+56912345678", "cliente")
 
         val repo = UsuarioRepository(prefs = mockPrefs, api = mockApi)
 

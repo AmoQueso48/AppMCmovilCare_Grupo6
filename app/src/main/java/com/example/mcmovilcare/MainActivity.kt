@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -62,12 +65,14 @@ class MainActivity : ComponentActivity() {
                     val entradaActual by navController.currentBackStackEntryAsState()
                     val rutaActual = entradaActual?.destination?.route
 
-                    LaunchedEffect(usuario?.correo, cargandoSesion, rutaActual) {
+                    LaunchedEffect(usuario?.correo, usuario?.rol, cargandoSesion, rutaActual) {
                         if (!cargandoSesion) {
                             if (usuario == null) {
                                 equiposViewModel.limpiarSeleccion()
 
-                                if (rutaActual == Screen.DetalleEquipo.route ||
+                                if (rutaActual == Screen.Home.route ||
+                                    rutaActual == Screen.NuevaSolicitud.route ||
+                                    rutaActual == Screen.DetalleEquipo.route ||
                                     rutaActual == Screen.Orden.route) {
                                     mainViewModel.navigateTo(
                                         Screen.Welcome,
@@ -75,6 +80,8 @@ class MainActivity : ComponentActivity() {
                                         inclusive = true
                                     )
                                 }
+                            } else if (usuario?.rol != "cliente" && rutaActual in listOf(Screen.DetalleEquipo.route, Screen.Orden.route, Screen.NuevaSolicitud.route)) {
+                                mainViewModel.navigateTo(Screen.Home, popUpTo = Screen.Home, inclusive = true)
                             } else if (rutaActual == Screen.DetalleEquipo.route ||
                                 rutaActual == Screen.Orden.route) {
                                 usuario?.correo?.let {
@@ -103,6 +110,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                        Box(Modifier.fillMaxSize()) {
                         NavHost(
                             navController = navController,
                             startDestination = Screen.Welcome.route,
@@ -115,7 +123,6 @@ class MainActivity : ComponentActivity() {
                                 slideOutHorizontally(animationSpec = tween(350)) { ancho -> -ancho / 3 } +
                                         fadeOut(animationSpec = tween(250))
                             },
-                            // Al volver atrás se hace el movimiento inverso
                             popEnterTransition = {
                                 slideInHorizontally(animationSpec = tween(350)) { ancho -> -ancho / 3 } +
                                         fadeIn(animationSpec = tween(350))
@@ -129,13 +136,17 @@ class MainActivity : ComponentActivity() {
                             composable(Screen.Login.route) { LoginScreen(mainViewModel, usuarioViewModel) }
                             composable(Screen.Registro.route) { RegistroScreen(mainViewModel, usuarioViewModel) }
                             composable(Screen.Home.route) {
-                                HomeScreen(mainViewModel, usuarioViewModel, equiposViewModel, solicitudViewModel, perfilViewModel)
+                                if (usuario != null && !cargandoSesion) HomeScreen(mainViewModel, usuarioViewModel, equiposViewModel, solicitudViewModel, perfilViewModel)
                             }
-                            composable(Screen.DetalleEquipo.route) { DetalleEquipoScreen(mainViewModel, equiposViewModel) }
-                            composable(Screen.Orden.route) { OrdenScreen(mainViewModel, equiposViewModel) }
+                            composable(Screen.DetalleEquipo.route) { if (usuario != null && !cargandoSesion) DetalleEquipoScreen(mainViewModel, equiposViewModel) }
+                            composable(Screen.Orden.route) { if (usuario != null && !cargandoSesion) OrdenScreen(mainViewModel, equiposViewModel) }
                             composable(Screen.NuevaSolicitud.route) {
-                                NuevaSolicitudScreen(mainViewModel, usuarioViewModel, equiposViewModel, solicitudViewModel)
+                                if (usuario?.rol == "cliente" && !cargandoSesion) NuevaSolicitudScreen(mainViewModel, usuarioViewModel, equiposViewModel, solicitudViewModel)
                             }
+                        }
+                        if (cargandoSesion && rutaActual in listOf(Screen.Home.route, Screen.DetalleEquipo.route, Screen.Orden.route, Screen.NuevaSolicitud.route)) {
+                            CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                        }
                         }
                     }
                 }

@@ -14,9 +14,9 @@ object RetrofitInstance {
 
     private const val HOST_PC = "localhost"
 
-    private val BASE_URL = if (USAR_EMULADOR) "http://10.0.2.2:3000/" else "http://$HOST_PC:3000/"
+    internal val BASE_URL = if (USAR_EMULADOR) "http://10.0.2.2:3000/" else "http://$HOST_PC:3000/"
 
-    private val cliente = OkHttpClient.Builder()
+    internal val cliente = OkHttpClient.Builder()
         .addInterceptor { cadena ->
             val peticion = cadena.request().newBuilder().apply {
                 SesionApi.token?.let { addHeader("Authorization", "Bearer $it") }

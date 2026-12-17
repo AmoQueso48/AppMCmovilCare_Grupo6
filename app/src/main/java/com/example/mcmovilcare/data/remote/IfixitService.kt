@@ -14,7 +14,7 @@ data class IfixitGuia(
 )
 
 interface IfixitService {
-    @GET("suggest/{consulta}")
+    @GET("api/ifixit/suggest/{consulta}")
     suspend fun buscarGuias(
         @Path("consulta") consulta: String,
         @Query("doctypes") tipo: String = "guide"

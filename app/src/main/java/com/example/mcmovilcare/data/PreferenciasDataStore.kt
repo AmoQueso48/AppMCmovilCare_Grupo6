@@ -28,6 +28,7 @@ class PreferenciasDataStore(
     private val TELEFONO = stringPreferencesKey("usuario_telefono")
     private val CLAVE = stringPreferencesKey("usuario_clave")
     private val SESION = stringPreferencesKey("sesion_correo")
+    private val ROL = stringPreferencesKey("usuario_rol")
 
     private val TOKEN = stringPreferencesKey("sesion_token")
 
@@ -45,13 +46,14 @@ class PreferenciasDataStore(
             p[CORREO] = usuario.correo
             p[TELEFONO] = usuario.telefono
             p[CLAVE] = usuario.clave
+            p[ROL] = usuario.rol
         }
     }
 
     fun obtenerUsuarioRegistrado(): Flow<Usuario?> =
         store.data.map { p ->
             val correo = p[CORREO] ?: return@map null
-            Usuario(p[NOMBRE] ?: "", correo, p[TELEFONO] ?: "", p[CLAVE] ?: "")
+            Usuario(p[NOMBRE] ?: "", correo, p[TELEFONO] ?: "", p[CLAVE] ?: "", p[ROL] ?: "cliente")
         }
 
     suspend fun guardarToken(token: String?) {

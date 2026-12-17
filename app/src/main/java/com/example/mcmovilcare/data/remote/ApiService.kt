@@ -16,6 +16,7 @@ import retrofit2.http.Path
 interface ApiService {
     @POST("api/auth/login") suspend fun login(@Body body: LoginBody): LoginRespuesta
     @POST("api/usuarios") suspend fun registrar(@Body body: RegistroBody): UsuarioDto
+
     @GET("api/equipos") suspend fun equipos(): List<Equipo>
     @GET("api/ordenes") suspend fun ordenes(): List<OrdenDeTrabajo>
     @GET("api/mantenciones") suspend fun mantenciones(): List<Mantencion>
@@ -23,9 +24,17 @@ interface ApiService {
     suspend fun responderAutorizacion(@Path("id") id: Int, @Body body: AutorizacionBody): OrdenDeTrabajo
     @GET("api/solicitudes") suspend fun solicitudes(): List<SolicitudDeAtencion>
     @POST("api/solicitudes") suspend fun crearSolicitud(@Body body: SolicitudBody): SolicitudDeAtencion
-    @PUT("api/solicitudes/{id}")
-    suspend fun editarSolicitud(@Path("id") id: Int, @Body body: SolicitudBody): SolicitudDeAtencion
-    @PATCH("api/solicitudes/{id}/estado")
-    suspend fun cambiarEstadoSolicitud(@Path("id") id: Int, @Body body: EstadoBody): SolicitudDeAtencion
+    @PUT("api/solicitudes/{id}") suspend fun editarSolicitud(@Path("id") id: Int, @Body body: SolicitudBody): SolicitudDeAtencion
+    @PATCH("api/solicitudes/{id}/estado") suspend fun cambiarEstadoSolicitud(@Path("id") id: Int, @Body body: EstadoBody): SolicitudDeAtencion
     @DELETE("api/solicitudes/{id}") suspend fun eliminarSolicitud(@Path("id") id: Int): Response<Unit>
+
+    @GET("api/usuarios/perfil") suspend fun obtenerPerfil(): UsuarioDto
+
+    @PUT("api/usuarios/perfil") suspend fun actualizarPerfil(@Body body: PerfilBody): UsuarioDto
+
+    @POST("api/auth/recuperar") suspend fun solicitarRecuperacion(@Body body: RecuperarBody): MensajeRespuesta
+
+    @POST("api/auth/restablecer") suspend fun restablecerClave(@Body body: RestablecerBody): MensajeRespuesta
+
+    @POST("api/auth/logout") suspend fun cerrarSesion(): MensajeRespuesta
 }

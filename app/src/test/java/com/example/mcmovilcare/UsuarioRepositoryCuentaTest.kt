@@ -123,7 +123,9 @@ class UsuarioRepositoryCuentaTest : StringSpec({
             every { obtenerToken() } returns flowOf<String?>("token-guardado")
             every { obtenerUsuarioRegistrado() } returns flowOf(guardado)
         }
-        val repo = UsuarioRepository(prefs = prefs, api = mockk())
+        val api = mockk<ApiService>()
+        coEvery { api.obtenerPerfil() } returns usuarioDto
+        val repo = UsuarioRepository(prefs = prefs, api = api)
 
         runTest {
             repo.restaurarSesion() shouldBe guardado

@@ -2,23 +2,30 @@ package com.example.mcmovilcare.screens
 
 import android.Manifest
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.mcmovilcare.navigation.Screen
+import com.example.mcmovilcare.screens.components.CampoFormulario
 import com.example.mcmovilcare.screens.components.ImagenInteligente
 import com.example.mcmovilcare.utils.crearUriFoto
+import com.example.mcmovilcare.utils.tienePermisoNotificaciones
 import com.example.mcmovilcare.viewmodels.MainViewModel
 import com.example.mcmovilcare.viewmodels.PerfilViewModel
 import com.example.mcmovilcare.viewmodels.UsuarioViewModel
-import android.os.Build
-import com.example.mcmovilcare.utils.tienePermisoNotificaciones
 
 @Composable
 fun PerfilTab(
@@ -29,6 +36,7 @@ fun PerfilTab(
     val context = LocalContext.current
     val usuario by usuarioViewModel.usuarioActual.collectAsState()
     val imagen by perfilViewModel.imagen.collectAsState()
+    val editarPerfil by usuarioViewModel.editarPerfil.collectAsState()
 
     var uriTemporal by remember { mutableStateOf<Uri?>(null) }
     var mensaje by remember { mutableStateOf<String?>(null) }
@@ -64,14 +72,32 @@ fun PerfilTab(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         ImagenInteligente(uri = imagen)
 
         Text(usuario?.nombre ?: "", style = MaterialTheme.typography.titleLarge)
-        Text(usuario?.correo ?: "")
+        Text(usuario?.correo ?: "", style = MaterialTheme.typography.bodyMedium)
+        Text("Rol: ${usuario?.rol.orEmpty()}")
+        if (!usuario?.telefono.isNullOrBlank()) {
+            Text(
+                "Tel: ${usuario?.telefono}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        OutlinedButton(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { usuarioViewModel.abrirEditarPerfil() }
+        ) {
+            Text("Editar datos del perfil")
+        }
 
         Button(modifier = Modifier.fillMaxWidth(), onClick = { galeria.launch("image/*") }) {
             Text("Elegir de la galería")
@@ -103,5 +129,61 @@ fun PerfilTab(
                 }
             }
         ) { Text("Cerrar sesión") }
+    }
+
+    if (editarPerfil.visible) {
+        AlertDialog(
+            onDismissRequest = { if (!editarPerfil.cargando) usuarioViewModel.cerrarEditarPerfil() },
+            title = { Text("Editar perfil") },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        "Correo asociado: ${usuario?.correo ?: ""}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    CampoFormulario(
+                        valor = editarPerfil.nombre,
+                        onCambio = usuarioViewModel::onEditarNombreChange,
+                        etiqueta = "Nombre completo",
+                        icono = Icons.Default.Person,
+                        error = editarPerfil.errorNombre
+                    )
+                    CampoFormulario(
+                        valor = editarPerfil.telefono,
+                        onCambio = usuarioViewModel::onEditarTelefonoChange,
+                        etiqueta = "Teléfono",
+                        icono = Icons.Default.Phone,
+                        error = editarPerfil.errorTelefono,
+                        tipoTeclado = KeyboardType.Phone
+                    )
+                    editarPerfil.error?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                    editarPerfil.exito?.let {
+                        Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !editarPerfil.cargando,
+                    onClick = { usuarioViewModel.guardarCambiosPerfil() }
+                ) {
+                    Text(if (editarPerfil.cargando) "Guardando…" else "Guardar")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !editarPerfil.cargando,
+                    onClick = { usuarioViewModel.cerrarEditarPerfil() }
+                ) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 }

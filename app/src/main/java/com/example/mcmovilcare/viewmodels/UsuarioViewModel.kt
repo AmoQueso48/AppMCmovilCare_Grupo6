@@ -11,6 +11,9 @@ import com.example.mcmovilcare.model.RegistroErrores
 import com.example.mcmovilcare.model.RegistroUiState
 import com.example.mcmovilcare.model.Usuario
 import com.example.mcmovilcare.repository.UsuarioRepository
+import com.example.mcmovilcare.model.RecuperarUiState
+import com.example.mcmovilcare.model.EditarPerfilUiState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,8 +34,15 @@ class UsuarioViewModel @JvmOverloads constructor(
     init {
         viewModelScope.launch {
             delay(1000)
-            repo.restaurarSesion()?.let { _usuarioActual.value = it }
-            _cargando.value = false
+            try {
+                repo.restaurarSesion()?.let { _usuarioActual.value = it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _usuarioActual.value = null
+            } finally {
+                _cargando.value = false
+            }
         }
     }
 
@@ -178,6 +188,111 @@ class UsuarioViewModel @JvmOverloads constructor(
                 val mensaje = resultado.exceptionOrNull()?.mensajeApi() ?: "No se pudo registrar"
                 _registro.update { it.copy(errores = it.errores.copy(correo = mensaje)) }
             }
+        }
+    }
+
+    private val _recuperar = MutableStateFlow(RecuperarUiState())
+    val recuperar: StateFlow<RecuperarUiState> = _recuperar
+
+    fun abrirRecuperarClave() {
+        _recuperar.value = RecuperarUiState(visible = true, correo = _login.value.correo)
+    }
+    fun cerrarRecuperarClave() {
+        if (!_recuperar.value.cargando) _recuperar.value = RecuperarUiState()
+    }
+    fun onRecuperarCorreoChange(valor: String) {
+        if (_recuperar.value.cargando) return
+        _recuperar.update { it.copy(correo = valor, correoSolicitado = null, codigo = "", errorCorreo = null, errorCodigo = null, error = null, exito = null) }
+    }
+    fun onRecuperarCodigoChange(valor: String) {
+        if (!_recuperar.value.cargando) _recuperar.update { it.copy(codigo = valor, errorCodigo = null, error = null) }
+    }
+    fun onRecuperarNuevaClaveChange(valor: String) {
+        if (!_recuperar.value.cargando) _recuperar.update { it.copy(nuevaClave = valor, errorClave = null, errorRepetir = null) }
+    }
+    fun onRecuperarRepetirClaveChange(valor: String) {
+        if (!_recuperar.value.cargando) _recuperar.update { it.copy(repetirClave = valor, errorRepetir = null) }
+    }
+    private fun correoValido(correo: String) =
+        Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$").matches(correo.trim()) && correo.trim().length <= 254
+
+    fun solicitarCodigo() {
+        val e = _recuperar.value
+        if (e.cargando || e.terminado) return
+        if (!correoValido(e.correo)) {
+            _recuperar.update { it.copy(errorCorreo = "Correo inválido") }
+            return
+        }
+        _recuperar.update { it.copy(cargando = true, error = null, exito = null) }
+        viewModelScope.launch {
+            val r = repo.solicitarRecuperacion(e.correo)
+            _recuperar.update {
+                it.copy(cargando = false,
+                    correoSolicitado = if (r.isSuccess) e.correo.trim().lowercase() else it.correoSolicitado,
+                    exito = r.getOrNull(), error = r.exceptionOrNull()?.mensajeApi())
+            }
+        }
+    }
+
+    fun restablecerClave() {
+        val e = _recuperar.value
+        if (e.cargando || e.terminado) return
+        val correo = if (!correoValido(e.correo)) "Correo inválido"
+            else if (e.correoSolicitado != e.correo.trim().lowercase()) "Solicita primero un código" else null
+        val codigo = if (!Regex("[0-9]{6}").matches(e.codigo.trim())) "Ingresa los 6 dígitos" else null
+        val clave = when {
+            e.nuevaClave.length < 6 -> "Debe tener al menos 6 caracteres"
+            e.nuevaClave.none { it in '0'..'9' } -> "Debe incluir un número"
+            else -> null
+        }
+        val repetir = if (e.repetirClave.isBlank() || e.repetirClave != e.nuevaClave) "Las claves no coinciden" else null
+        _recuperar.update { it.copy(errorCorreo = correo, errorCodigo = codigo, errorClave = clave, errorRepetir = repetir) }
+        if (listOfNotNull(correo, codigo, clave, repetir).isNotEmpty()) return
+        _recuperar.update { it.copy(cargando = true, error = null, exito = null) }
+        viewModelScope.launch {
+            val r = repo.recuperarClave(e.correo, e.codigo, e.nuevaClave)
+            if (r.isSuccess) {
+                _login.value = LoginUiState(correo = e.correo.trim())
+                _recuperar.value = RecuperarUiState(visible = true, terminado = true, exito = r.getOrNull())
+            } else {
+                _recuperar.update { it.copy(cargando = false, error = r.exceptionOrNull()?.mensajeApi()) }
+            }
+        }
+    }
+
+    private val _editarPerfil = MutableStateFlow(EditarPerfilUiState())
+    val editarPerfil: StateFlow<EditarPerfilUiState> = _editarPerfil
+
+    fun abrirEditarPerfil() {
+        val u = _usuarioActual.value ?: return
+        _editarPerfil.value = EditarPerfilUiState(visible = true, nombre = u.nombre, telefono = u.telefono)
+    }
+    fun cerrarEditarPerfil() {
+        if (!_editarPerfil.value.cargando) _editarPerfil.value = EditarPerfilUiState()
+    }
+    fun onEditarNombreChange(valor: String) {
+        if (!_editarPerfil.value.cargando) _editarPerfil.update { it.copy(nombre = valor, errorNombre = null, exito = null, error = null) }
+    }
+    fun onEditarTelefonoChange(valor: String) {
+        if (!_editarPerfil.value.cargando) _editarPerfil.update { it.copy(telefono = valor, errorTelefono = null, exito = null, error = null) }
+    }
+    fun guardarCambiosPerfil() {
+        val e = _editarPerfil.value
+        if (e.cargando || _usuarioActual.value == null) return
+        val nombre = when {
+            e.nombre.trim().length < 3 -> "Ingresa al menos 3 caracteres"
+            e.nombre.any { it.isDigit() } -> "El nombre no puede contener números"
+            else -> null
+        }
+        val telefono = if (!Regex("[+]?[0-9]{9,11}").matches(e.telefono.trim())) "Debe tener entre 9 y 11 dígitos" else null
+        _editarPerfil.update { it.copy(errorNombre = nombre, errorTelefono = telefono, error = null, exito = null) }
+        if (nombre != null || telefono != null) return
+        _editarPerfil.update { it.copy(cargando = true) }
+        viewModelScope.launch {
+            val r = repo.actualizarPerfil(e.nombre, e.telefono)
+            val u = r.getOrNull()
+            if (u != null) _usuarioActual.value = u
+            _editarPerfil.update { it.copy(cargando = false, error = r.exceptionOrNull()?.mensajeApi(), exito = if (u != null) "Perfil actualizado correctamente" else null) }
         }
     }
 }
