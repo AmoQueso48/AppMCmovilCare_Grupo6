@@ -23,7 +23,6 @@ class EquiposTabTest {
 
     @Test
     fun los_equipos_deben_aparecer_en_pantalla() {
-        // 1. Creamos un Equipo real con garantía vigente (vence en 24 horas)
         val fakeEquipo = Equipo(
             id = 1,
             clienteCorreo = "matias@correo.cl",
@@ -35,7 +34,6 @@ class EquiposTabTest {
             garantiaHasta = System.currentTimeMillis() + 86_400_000L
         )
 
-        // 2. Simulamos los StateFlows de los ViewModels
         val fakeUsuario = Usuario("Matías", "matias@correo.cl", "+56912345678", "")
         val mockMainVm = mockk<MainViewModel>(relaxed = true)
         val mockUsuarioVm = mockk<UsuarioViewModel>(relaxed = true) {
@@ -47,7 +45,6 @@ class EquiposTabTest {
             every { error } returns MutableStateFlow(null)
         }
 
-        // 3. Levantamos EquiposTab en el emulador
         composeTestRule.setContent {
             MCmovilCareTheme {
                 EquiposTab(
@@ -58,7 +55,6 @@ class EquiposTabTest {
             }
         }
 
-        // 4. Verificamos que la tarjeta del equipo se renderizó correctamente
         composeTestRule.onNodeWithText("Samsung Galaxy S24").assertIsDisplayed()
         composeTestRule.onNodeWithText("Smartphone").assertIsDisplayed()
         composeTestRule.onNodeWithText("Garantía vigente").assertIsDisplayed()

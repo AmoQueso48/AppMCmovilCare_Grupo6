@@ -25,7 +25,6 @@ class SolicitudesTabTest {
 
     @Test
     fun las_solicitudes_deben_aparecer_en_pantalla() {
-        // 1. Datos simulados que deben aparecer en pantalla
         val fakeSolicitudes = listOf(
             SolicitudDeAtencion(
                 id = 1,
@@ -49,7 +48,6 @@ class SolicitudesTabTest {
             )
         )
 
-        // 2. Simulamos UsuarioViewModel entregando un usuario con correo válido
         val mockUsuario = mockk<Usuario>(relaxed = true) {
             every { correo } returns "cliente1@correo.cl"
         }
@@ -57,16 +55,13 @@ class SolicitudesTabTest {
             every { usuarioActual } returns MutableStateFlow(mockUsuario)
         }
 
-        // 3. Simulamos SolicitudViewModel entregando los StateFlows y el Flow de solicitudes
         val mockSolicitudVM = mockk<SolicitudViewModel>(relaxed = true) {
             every { error } returns MutableStateFlow(null)
             every { solicitudesDe("cliente1@correo.cl") } returns flowOf(fakeSolicitudes)
         }
 
-        // 4. Simulamos MainViewModel
         val mockMainVM = mockk<MainViewModel>(relaxed = true)
 
-        // 5. Renderizamos la pantalla real con los ViewModels simulados
         composeRule.setContent {
             SolicitudesTab(
                 mainViewModel = mockMainVM,
@@ -75,7 +70,6 @@ class SolicitudesTabTest {
             )
         }
 
-        // 6. Validamos que los textos exactos de las tarjetas y el botón se muestren en pantalla
         composeRule.onNodeWithText("Nueva solicitud de atención").assertIsDisplayed()
         composeRule.onNodeWithText("Mantenimiento Preventivo").assertIsDisplayed()
         composeRule.onNodeWithText("Equipo no enciende").assertIsDisplayed()

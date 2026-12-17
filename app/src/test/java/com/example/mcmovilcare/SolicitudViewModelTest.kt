@@ -17,7 +17,6 @@ import kotlinx.coroutines.test.runTest
 class SolicitudViewModelTest : StringSpec({
 
     "solicitudesDe() debe entregar las solicitudes simuladas del repositorio" {
-        // 1. Datos falsos
         val fakeSolicitudes = listOf(
             SolicitudDeAtencion(
                 id = 1,
@@ -31,15 +30,12 @@ class SolicitudViewModelTest : StringSpec({
             )
         )
 
-        // 2. Simulamos Application y SolicitudRepository con MockK
         val mockApp = mockk<Application>(relaxed = true)
         val mockRepo = mockk<SolicitudRepository>()
         every { mockRepo.solicitudesDe("cliente1@correo.cl") } returns flowOf(fakeSolicitudes)
 
-        // 3. Instanciamos el ViewModel real con los mocks
         val viewModel = SolicitudViewModel(application = mockApp, repo = mockRepo)
 
-        // 4. Ejecutamos y verificamos
         runTest {
             val resultado = viewModel.solicitudesDe("cliente1@correo.cl").first()
             resultado shouldContainExactly fakeSolicitudes
@@ -51,16 +47,13 @@ class SolicitudViewModelTest : StringSpec({
         val mockRepo = mockk<SolicitudRepository>()
         val viewModel = SolicitudViewModel(application = mockApp, repo = mockRepo)
 
-        // Con el estado inicial vacío debe fallar la validación
         viewModel.validarFormulario() shouldBe false
 
-        // Llenamos los campos correctamente
         viewModel.onEquipoChange(101)
         viewModel.onTipoServicioChange("Mantenimiento")
         viewModel.onPrioridadChange("Alta")
         viewModel.onDescripcionChange("El equipo presenta fallas al iniciar el sistema")
 
-        // Ahora debe pasar la validación
         viewModel.validarFormulario() shouldBe true
     }
 })

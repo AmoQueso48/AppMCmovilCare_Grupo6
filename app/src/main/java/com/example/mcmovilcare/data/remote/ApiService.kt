@@ -37,4 +37,11 @@ interface ApiService {
     @POST("api/auth/restablecer") suspend fun restablecerClave(@Body body: RestablecerBody): MensajeRespuesta
 
     @POST("api/auth/logout") suspend fun cerrarSesion(): MensajeRespuesta
+
+    @GET("api/clientes") suspend fun clientes(): List<ClienteDto>
+    @GET("api/usuarios") suspend fun usuarios(): List<UsuarioDto>
+    @POST("api/equipos") suspend fun registrarEquipo(@Body body: EquipoBody): Equipo
+    @POST("api/ordenes") suspend fun crearOrden(@Body body: CrearOrdenBody): OrdenDeTrabajo
+    @PATCH("api/ordenes/{id}/estado") suspend fun cambiarEstadoOrden(@Path("id") id: Int, @Body body: EstadoBody): OrdenDeTrabajo
+    @PUT("api/ordenes/{id}/cotizacion") suspend fun cotizarOrden(@Path("id") id: Int, @Body body: CotizacionBody): OrdenDeTrabajo
 }

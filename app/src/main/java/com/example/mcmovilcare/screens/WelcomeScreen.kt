@@ -40,7 +40,6 @@ fun WelcomeScreen(viewModel: MainViewModel) {
 
             Button(
                 onClick = {
-                    // Al presionar "Ingresar", nos manda directo al Login
                     viewModel.navigateTo(Screen.Login)
                 },
                 modifier = Modifier.fillMaxWidth()

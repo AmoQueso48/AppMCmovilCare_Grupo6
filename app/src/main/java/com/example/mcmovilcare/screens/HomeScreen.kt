@@ -11,6 +11,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.mcmovilcare.model.Permisos
+import com.example.mcmovilcare.viewmodels.TallerViewModel
 import com.example.mcmovilcare.viewmodels.EquiposViewModel
 import com.example.mcmovilcare.viewmodels.MainViewModel
 import com.example.mcmovilcare.viewmodels.PerfilViewModel
@@ -26,7 +29,34 @@ fun HomeScreen(
     solicitudViewModel: SolicitudViewModel,
     perfilViewModel: PerfilViewModel
 ) {
-    var pestana by rememberSaveable { mutableStateOf(0) }
+    val usuario by usuarioViewModel.usuarioActual.collectAsState()
+    val u = usuario ?: return
+    val trabajador = Permisos.esTrabajador(u.rol)
+    if (u.rol != "cliente" && !trabajador) {
+        PerfilTab(mainViewModel, usuarioViewModel, perfilViewModel)
+        return
+    }
+    var pestana by rememberSaveable(u.correo, u.rol) { mutableStateOf(0) }
+    if (trabajador) {
+        val taller: TallerViewModel = viewModel(key = "taller-${u.correo}-${u.rol}")
+        val actual = pestana.coerceIn(0, 1)
+        Scaffold(
+            topBar = { TopAppBar(title = { Text(Permisos.etiqueta(u.rol)) }) },
+            bottomBar = {
+                NavigationBar {
+                    listOf("Taller" to Icons.Default.Build, "Perfil" to Icons.Default.Person).forEachIndexed { i, (titulo, icono) ->
+                        NavigationBarItem(selected = actual == i, onClick = { pestana = i }, icon = { Icon(icono, contentDescription = titulo) }, label = { Text(titulo) })
+                    }
+                }
+            }
+        ) { padding ->
+            Box(Modifier.padding(padding)) {
+                if (actual == 0) TallerTab(u.rol, taller)
+                else PerfilTab(mainViewModel, usuarioViewModel, perfilViewModel)
+            }
+        }
+        return
+    }
 
     val destinos = listOf(
         "Equipos" to Icons.Default.Build,
@@ -35,7 +65,7 @@ fun HomeScreen(
     )
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(destinos[pestana].first) }) },
+        topBar = { TopAppBar(title = { Text(destinos[pestana.coerceIn(destinos.indices)].first) }) },
         bottomBar = {
             NavigationBar {
                 destinos.forEachIndexed { indice, (titulo, icono) ->

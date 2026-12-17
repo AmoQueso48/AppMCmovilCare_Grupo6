@@ -7,11 +7,11 @@ data class LoginRespuesta(val token: String, val usuario: UsuarioDto)
 data class SolicitudBody(val equipoId: Int, val tipoServicio: String, val prioridad: String, val descripcion: String)
 data class EstadoBody(val estado: String)
 data class AutorizacionBody(val aprobar: Boolean, val comentario: String?)
-
 data class PerfilBody(val nombre: String, val telefono: String)
-
 data class RecuperarBody(val correo: String)
-
 data class RestablecerBody(val correo: String, val codigo: String, val nuevaClave: String)
-
 data class MensajeRespuesta(val mensaje: String)
+data class ClienteDto(val nombre: String, val correo: String)
+data class EquipoBody(val clienteCorreo: String, val tipo: String, val marca: String, val modelo: String, val serie: String, val accesorios: String)
+data class CrearOrdenBody(val equipoId: Int)
+data class CotizacionBody(val diagnostico: String, val cotizacionMonto: Int, val cotizacionDetalle: String)

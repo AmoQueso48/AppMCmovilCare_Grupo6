@@ -52,19 +52,16 @@ class PreferenciasDataStoreTest : StringSpec({
         runTest {
             val prefs = crearDataStoreTemporal()
 
-            // Token
             prefs.guardarToken("jwt_token_123")
             prefs.obtenerToken().first() shouldBe "jwt_token_123"
             prefs.guardarToken(null)
             prefs.obtenerToken().first() shouldBe null
 
-            // Sesión
             prefs.guardarSesion("matias@correo.cl")
             prefs.obtenerSesion().first() shouldBe "matias@correo.cl"
             prefs.guardarSesion(null)
             prefs.obtenerSesion().first() shouldBe null
 
-            // Foto normalizando mayúsculas y espacios del correo
             prefs.guardarFoto("  MATIAS@Correo.CL ", "content://foto/1.jpg")
             prefs.obtenerFoto("matias@correo.cl").first() shouldBe "content://foto/1.jpg"
             prefs.guardarFoto("matias@correo.cl", null)
@@ -92,12 +89,10 @@ class PreferenciasDataStoreTest : StringSpec({
             val equipoInicial = Equipo(1, "matias@correo.cl", "Notebook", "Lenovo", "ThinkPad", "S1", "Cargador", 1900000000000L)
             val ordenInicial = OrdenDeTrabajo(10, 1, EstadoOrden.entries.first(), "OK", 20000, "Detalle", EstadoAutorizacion.entries.first(), null)
 
-            // Primera siembra: debe guardar porque EQUIPOS es null
             prefs.sembrarSiVacio(listOf(equipoInicial), listOf(ordenInicial))
             prefs.observarEquipos().first() shouldContainExactly listOf(equipoInicial)
             prefs.observarOrdenes().first() shouldContainExactly listOf(ordenInicial)
 
-            // Segunda siembra: NO debe sobrescribir porque ya existen datos
             val equipoNuevo = Equipo(2, "otro@correo.cl", "Celular", "Apple", "iPhone", "S2", "", 1900000000000L)
             prefs.sembrarSiVacio(listOf(equipoNuevo), emptyList())
             prefs.observarEquipos().first() shouldContainExactly listOf(equipoInicial)

@@ -43,7 +43,6 @@ class EquiposViewModelTest : StringSpec({
                 coEvery { cargar() } returns Result.success(listOf(equipo1, equipo2))
             }
 
-            // 1. Primera instancia del ViewModel antes de la muerte del proceso
             val savedStateHandle = SavedStateHandle()
             val viewModelAntes = EquiposViewModel(application = app, savedStateHandle = savedStateHandle, repo = mockRepo)
             viewModelAntes.cargarEquipos("cliente@correo.cl")
@@ -51,7 +50,6 @@ class EquiposViewModelTest : StringSpec({
 
             viewModelAntes.equipoSeleccionado.value shouldBe equipo2
 
-            // 2. Simulación de muerte del proceso: se recrea el ViewModel con el estado guardado
             val estadoRestaurado = SavedStateHandle(
                 mapOf(
                     "equipo_seleccionado_id" to
@@ -74,7 +72,6 @@ class EquiposViewModelTest : StringSpec({
 
             viewModelDespues.restaurarDatosSiHaceFalta("cliente@correo.cl")
 
-            // 3. El equipo seleccionado sigue siendo equipo2 automáticamente
             viewModelDespues.equipoSeleccionado.value shouldBe equipo2
 
             coVerify(exactly = 1) {

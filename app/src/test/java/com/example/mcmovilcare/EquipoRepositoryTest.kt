@@ -17,7 +17,6 @@ import kotlinx.coroutines.test.runTest
 class EquipoRepositoryTest : StringSpec({
 
     "cargar() debe retornar los equipos y actualizar las ordenes y mantenciones" {
-        // 1. Simulamos datos de Equipo, OrdenDeTrabajo y Mantencion
         val fakeEquipo = mockk<Equipo>(relaxed = true)
         val fakeOrden = mockk<OrdenDeTrabajo>(relaxed = true)
         val fakeMantencion = mockk<Mantencion>(relaxed = true) {
@@ -31,10 +30,8 @@ class EquipoRepositoryTest : StringSpec({
         coEvery { mockApi.ordenes() } returns listOf(fakeOrden)
         coEvery { mockApi.mantenciones() } returns listOf(fakeMantencion)
 
-        // 3. Instanciamos EquipoRepository inyectando mockApi
         val repo = EquipoRepository(api = mockApi)
 
-        // 4.  verificarr todos los resultados
         runTest {
             val resultado = repo.cargar()
             resultado.isSuccess shouldBe true

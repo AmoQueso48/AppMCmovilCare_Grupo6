@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import com.example.mcmovilcare.model.LoginUiState
+import com.example.mcmovilcare.model.RecuperarUiState
 import com.example.mcmovilcare.navigation.Screen
 import com.example.mcmovilcare.screens.LoginScreen
 import com.example.mcmovilcare.ui.theme.MCmovilCareTheme
@@ -25,11 +26,11 @@ class LoginScreenTest {
 
     @Test
     fun debe_mostrar_formulario_de_login_y_permitir_escribir_y_presionar_ingresar() {
-        // 1. Simulamos los StateFlows en estado inicial listo para interactuar
         val loginStateFlow = MutableStateFlow(LoginUiState())
         val mockMainVm = mockk<MainViewModel>(relaxed = true)
         val mockUsuarioVm = mockk<UsuarioViewModel>(relaxed = true) {
             every { login } returns loginStateFlow
+            every { recuperar } returns MutableStateFlow(RecuperarUiState())
             every { usuarioActual } returns MutableStateFlow(null)
             every { cargando } returns MutableStateFlow(false)
             every { onLoginCorreoChange(any()) } answers {
@@ -40,7 +41,6 @@ class LoginScreenTest {
             }
         }
 
-        // 2. Levantamos LoginScreen en el emulador
         composeTestRule.setContent {
             MCmovilCareTheme {
                 LoginScreen(
@@ -50,19 +50,16 @@ class LoginScreenTest {
             }
         }
 
-        // 3. Verificamos que todos los elementos principales estén visibles
         composeTestRule.onNodeWithText("Iniciar sesión").assertIsDisplayed()
         composeTestRule.onNodeWithText("Correo electrónico").assertIsDisplayed()
         composeTestRule.onNodeWithText("Clave").assertIsDisplayed()
         composeTestRule.onNodeWithText("Ingresar").assertIsDisplayed()
         composeTestRule.onNodeWithText("Crear cuenta").assertIsDisplayed()
 
-        // 4. Simulamos que el usuario escribe sus credenciales y presiona "Ingresar"
         composeTestRule.onNodeWithText("Correo electrónico").performTextInput("matias@correo.cl")
         composeTestRule.onNodeWithText("Clave").performTextInput("clave123")
         composeTestRule.onNodeWithText("Ingresar").performClick()
 
-        // 5. Verificamos que la UI invocó iniciarSesion en el ViewModel
         verify { mockUsuarioVm.iniciarSesion(any()) }
     }
 
@@ -71,6 +68,7 @@ class LoginScreenTest {
         val mockMainVm = mockk<MainViewModel>(relaxed = true)
         val mockUsuarioVm = mockk<UsuarioViewModel>(relaxed = true) {
             every { login } returns MutableStateFlow(LoginUiState())
+            every { recuperar } returns MutableStateFlow(RecuperarUiState())
             every { usuarioActual } returns MutableStateFlow(null)
             every { cargando } returns MutableStateFlow(false)
         }

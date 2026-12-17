@@ -34,18 +34,15 @@ class UsuarioViewModelTest : StringSpec({
         val mockRepo = mockk<UsuarioRepository>(relaxed = true)
         val viewModel = UsuarioViewModel(application = mockApp, repo = mockRepo)
 
-        // Campos vacíos -> falla
         viewModel.validarLogin() shouldBe false
         viewModel.login.value.errores.correo shouldBe "Campo obligatorio"
         viewModel.login.value.errores.clave shouldBe "Ingresa tu clave"
 
-        // Correo sin @ -> falla
         viewModel.onLoginCorreoChange("correo_invalido")
         viewModel.onLoginClaveChange("123456")
         viewModel.validarLogin() shouldBe false
         viewModel.login.value.errores.correo shouldBe "Correo inválido"
 
-        // Datos válidos -> pasa
         viewModel.onLoginCorreoChange("cliente@correo.cl")
         viewModel.validarLogin() shouldBe true
         viewModel.login.value.errores.correo shouldBe null
@@ -57,10 +54,8 @@ class UsuarioViewModelTest : StringSpec({
         val mockRepo = mockk<UsuarioRepository>(relaxed = true)
         val viewModel = UsuarioViewModel(application = mockApp, repo = mockRepo)
 
-        // Vacío -> falla
         viewModel.validarRegistro() shouldBe false
 
-        // con datos válidos
         viewModel.onRegistroNombreChange("Matías Pérez")
         viewModel.onRegistroCorreoChange("matias@correo.cl")
         viewModel.onRegistroTelefonoChange("+56912345678")

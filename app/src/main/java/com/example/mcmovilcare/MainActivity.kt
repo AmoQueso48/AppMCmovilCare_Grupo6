@@ -138,8 +138,8 @@ class MainActivity : ComponentActivity() {
                             composable(Screen.Home.route) {
                                 if (usuario != null && !cargandoSesion) HomeScreen(mainViewModel, usuarioViewModel, equiposViewModel, solicitudViewModel, perfilViewModel)
                             }
-                            composable(Screen.DetalleEquipo.route) { if (usuario != null && !cargandoSesion) DetalleEquipoScreen(mainViewModel, equiposViewModel) }
-                            composable(Screen.Orden.route) { if (usuario != null && !cargandoSesion) OrdenScreen(mainViewModel, equiposViewModel) }
+                            composable(Screen.DetalleEquipo.route) { if (usuario?.rol == "cliente" && !cargandoSesion) DetalleEquipoScreen(mainViewModel, equiposViewModel) }
+                            composable(Screen.Orden.route) { if (usuario?.rol == "cliente" && !cargandoSesion) OrdenScreen(mainViewModel, equiposViewModel) }
                             composable(Screen.NuevaSolicitud.route) {
                                 if (usuario?.rol == "cliente" && !cargandoSesion) NuevaSolicitudScreen(mainViewModel, usuarioViewModel, equiposViewModel, solicitudViewModel)
                             }
